@@ -57,6 +57,10 @@ contract RationalNumbers {
         ECPoint memory ECPointAdded = ecAdd(A, B);
         
         // den^(-1) = den^(curve_order - 2) mod curve_order
+        // Derivation based on Fermat's Little Theorem:
+        // a^p = a (mod p)
+        // a^{p-1} = a^0 (mod p)
+        // a^{p-2} = a^{-1} (mod p)
         uint256 invDen = modExp(den, curveOrder - 2, curveOrder);
 
         // num * den^(-1) mod curve_order, which is the finite field equivalent of num/den
