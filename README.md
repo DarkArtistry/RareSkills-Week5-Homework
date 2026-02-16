@@ -58,6 +58,41 @@ Verifies `M * s == o` where M is an n x n matrix of scalars, s is an n x 1 vecto
 | 40 x 40 | ~29.3M | Borderline |
 | 50 x 50 | ~48.3M | No |
 
+## Field Modulus vs. Curve Order
+
+A common source of confusion: when do you use `field_modulus` and when do you use `curve_order`?
+
+- **Field modulus (`p`)** governs the **coordinates** of points. Points on alt_bn128 are `(x, y)` where `x, y` are elements of `F_p`. To negate a point, you negate its y-coordinate *in the field*: `-G1 = (1, p - 2)`.
+- **Curve order (`n`)** governs **scalar multiplication**. The group of points has order `n`, so `n * G1 = Infinity` and `(n - 1) * G1 = -G1`.
+
+### Example (Python, using py_ecc)
+
+```python
+>>> G1
+(1, 2)
+
+>>> # Wrong: using field_modulus as a scalar multiplier gives a seemingly random point
+>>> minusG1 = multiply(G1, field_modulus - 2)
+>>> minusG1
+(19940505514210328021497562565894055063859480680518427329162968141870365272250, 20954917319422293832884350181441906358824225513078565138207065877664980049672)
+
+>>> # Correct scalar approach: (curve_order - 1) * G1 == -G1
+>>> multiply(G1, curve_order - 1)
+(1, 21888242871839275222246405745257275088696311157297823662689037894645226208581)
+
+>>> # Verification: G1 + (curve_order - 1)*G1 == Infinity (point at infinity)
+>>> add(G1, multiply(G1, curve_order - 1))
+>>> G1
+(1, 2)
+
+>>> # Correct coordinate approach: -G1 == (x, field_modulus - y) = (1, p - 2)
+>>> # field_modulus - 2 == 21888242871839275222246405745257275088696311157297823662689037894645226208581
+```
+
+**Rule of thumb:**
+- Doing **arithmetic on scalars** (multiplying a point, computing inverses for scalar division)? Use `curve_order`.
+- Doing **arithmetic on coordinates** (negating a point by flipping y)? Use `field_modulus`.
+
 ## EVM Precompiles Used
 
 | Address | Precompile | Purpose |
